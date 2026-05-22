@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M3 G3 – Dashboard di Vigilanza Aziendale</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#0a1628,#0d2137,#0f3460);min-height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center}
+.container{background:#fff;width:800px;height:550px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.header{background:linear-gradient(135deg,#0a1628,#0f3460);color:#fff;padding:11px 18px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.header h1{font-size:15px;font-weight:700}.header p{font-size:11px;opacity:.8;margin-top:1px}
+button{padding:7px 13px;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s}
+.btn-white{background:#fff;color:#0f3460}.btn-white:hover{background:#e8eaf6}
+.btn-outline{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4)}.btn-outline:hover{background:rgba(255,255,255,.25)}
+.btn-group{display:flex;gap:8px}
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.hidden{display:none!important}
+
+.instr{padding:18px 24px;overflow-y:auto;flex:1}
+.instr h2{color:#0f3460;font-size:16px;margin-bottom:10px}
+.instr p,.instr li{font-size:13px;line-height:1.6;color:#444;margin-bottom:5px}
+.instr ul{margin-left:18px;margin-bottom:10px}
+.note-box{background:#e8eaf6;border-left:4px solid #0f3460;border-radius:7px;padding:10px 13px;font-size:12px;color:#0f3460;margin:8px 0;line-height:1.5}
+.start-btn{background:linear-gradient(135deg,#0a1628,#0f3460);color:#fff;padding:11px 32px;font-size:14px;border-radius:8px;display:block;margin:14px auto 0}
+.start-btn:hover{transform:translateY(-2px)}
+
+/* GAME */
+.game-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:10px 14px;gap:8px}
+.dash-header{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.dash-badge{background:#0f3460;color:#fff;border-radius:10px;padding:3px 12px;font-size:11px;font-weight:700}
+.dash-title{font-size:13px;font-weight:700;color:#0f3460}
+.score-r{margin-left:auto;font-size:12px;color:#666}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;flex-shrink:0}
+.kpi-card{background:#f9f9f9;border:1px solid #e0e0e0;border-radius:6px;padding:6px 13px;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:all .2s}
+.kpi-card:hover:not(.selected):not(.locked){border-color:#0f3460;background:#e8eaf6;transform:translateY(-1px)}
+.kpi-card.selected{border-color:#0f3460;background:#e8eaf6;box-shadow:0 0 0 2px #0f3460}
+.kpi-card.locked{cursor:default}
+.kpi-top{display:flex;align-items:center;gap:8px}
+.kpi-label{font-size:12px;font-weight:700;color:#333;flex:1}
+.kpi-badge{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:700}
+.badge-ok{background:#e8f5e9;color:#2e7d32}
+.badge-warn{background:#fff8e1;color:#e65100}
+.badge-crit{background:#ffebee;color:#c62828}
+.kpi-val{font-size:18px;font-weight:700;font-family:Consolas,monospace}
+.kpi-bar{height:5px;background:#e0e0e0;border-radius:3px;overflow:hidden}
+.kpi-fill{height:100%;border-radius:3px;transition:width .5s}
+.kpi-note{font-size:10px;color:#777;line-height:1.4}
+
+/* ACTION AREA */
+.action-area{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0}
+.action-q{font-size:12px;font-weight:700;color:#0f3460;flex-shrink:0}
+.action-opts{display:flex;flex-direction:column;gap:5px;flex:1;overflow-y:auto}
+.aopt{padding:9px 13px;border:2px solid #c5cae9;border-radius:7px;cursor:pointer;background:#fff;font-size:11px;color:#333;text-align:left;transition:all .2s;line-height:1.4}
+.aopt:hover:not(.disabled){border-color:#0f3460;background:#e8eaf6;transform:translateX(3px)}
+.aopt.correct{background:#e8f5e9;border-color:#2e7d32;color:#1b5e20;font-weight:600}
+.aopt.wrong{background:#ffebee;border-color:#c62828;color:#7f0000}
+.aopt.reveal{background:#e8f5e9;border-color:#2e7d32;color:#1b5e20}
+.aopt.disabled{cursor:not-allowed}
+.fb-strip{background:#e3f2fd;border-left:3px solid #1565c0;border-radius:6px;padding:8px 11px;font-size:11px;color:#0d47a1;line-height:1.5;display:none;flex-shrink:0}
+.fb-strip.show{display:block}
+.next-dash{align-self:center;background:linear-gradient(135deg,#0a1628,#0f3460);color:#fff;padding:8px 22px;font-size:12px;border-radius:7px;display:none;flex-shrink:0}
+.next-dash.show{display:block}
+
+.fb-page{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+.fb-box{text-align:center;max-width:500px}
+.fb-icon{font-size:55px;margin-bottom:12px}
+.fb-box h2{font-size:22px;font-weight:700;color:#0f3460;margin-bottom:8px}
+.fb-box p{font-size:13px;color:#555;line-height:1.6;margin-bottom:15px}
+.fb-score{background:#e8eaf6;border-radius:10px;padding:10px 20px;font-size:15px;font-weight:700;color:#0f3460;margin-bottom:15px;display:inline-block}
+.fb-btns{display:flex;gap:10px;justify-content:center}
+.btn-prim{background:linear-gradient(135deg,#0a1628,#0f3460);color:#fff;padding:10px 24px;font-size:13px;border-radius:8px}
+.btn-sec{background:#78909c;color:#fff;padding:10px 24px;font-size:13px;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>Dashboard di Vigilanza – Leggi i KPI e Intervieni</h1>
+      <p>Modulo 3 DL · Sezioni 3.1–3.3 – Vigilanza, Dashboard, Cultura delle Segnalazioni</p>
+    </div>
+    <div class="btn-group">
+      <button class="btn-outline" onclick="resetGame()">🔄 Ricomincia</button>
+      <button class="btn-white" onclick="window.close()">✕ Esci</button>
+    </div>
+  </div>
+  <div class="content">
+    <div id="instrPage" class="instr">
+      <h2>🎯 Obiettivo</h2>
+      <p>Sei davanti alla dashboard di vigilanza aziendale. Ogni mese il sistema aggrega 4 indicatori chiave sulla sicurezza. Il tuo compito: leggere i dati, identificare l'area prioritaria di intervento e scegliere l'azione più appropriata tra quattro opzioni.</p>
+      <div class="note-box">I KPI non parlano da soli: richiedono interpretazione. Un indicatore in verde può nascondere un trend negativo; uno in rosso può essere già in fase di risoluzione. Le opzioni di intervento sono tutte plausibili — la differenza sta nella priorità e nel metodo.</div>
+      <ul>
+        <li>3 snapshot mensili con configurazioni di KPI diverse</li>
+        <li>Per ogni dashboard scegli l'intervento prioritario corretto</li>
+        <li>Le opzioni non hanno colori o formattazioni che rivelano la risposta</li>
+      </ul>
+      <button class="start-btn" onclick="startGame()">▶ Accedi alla Dashboard</button>
+    </div>
+
+    <div id="gamePage" class="game-wrap hidden">
+      <div class="dash-header">
+        <span class="dash-badge" id="dashBadge">Snapshot 1/3</span>
+        <span class="dash-title" id="dashTitle"></span>
+        <span class="score-r">Corrette: <b id="scoreNum">0</b>/3</span>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="action-area">
+        <div class="action-q" id="actionQ"></div>
+        <div class="action-opts" id="actionOpts"></div>
+        <div class="fb-strip" id="fbStrip"></div>
+        <button class="next-dash" id="nextDash" onclick="nextSnap()">Snapshot Successivo →</button>
+      </div>
+    </div>
+
+    <div id="fbPage" class="fb-page hidden">
+      <div class="fb-box">
+        <div class="fb-icon">📊</div>
+        <h2>Sessione di Vigilanza Completata</h2>
+        <p>Una dashboard efficace non sostituisce la presenza sul campo: è uno strumento di allerta precoce. I dati orientano le priorità, ma la cultura della vigilanza si costruisce con la presenza, la coerenza e la gestione non punitiva delle segnalazioni.</p>
+        <div class="fb-score" id="fbScore">–</div>
+        <div class="fb-btns">
+          <button class="btn-prim" onclick="resetGame()">🔄 Rigioca</button>
+          <button class="btn-sec" onclick="window.close()">Esci</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const SNAPS=[
+  {
+    title:"Marzo – Reparto Produzione",
+    kpis:[
+      {label:"Indice di Frequenza Infortuni",val:"4.2",ref:"Target ≤ 3.0",barPct:70,color:"#c62828",badge:"badge-crit"},
+      {label:"Near Miss segnalati (mese)",val:"1",ref:"Media settore: 8-12",barPct:10,color:"#c62828",badge:"badge-crit"},
+      {label:"Audit interni completati",val:"100%",ref:"Target mensile",barPct:100,color:"#2e7d32",badge:"badge-ok"},
+      {label:"Formazione aggiornata",val:"94%",ref:"Target ≥ 90%",barPct:94,color:"#2e7d32",badge:"badge-ok"},
+    ],
+    q:"Quale lettura dei dati guida la priorità di intervento?",
+    correct:2,
+    opts:[
+      "L'indice di frequenza elevato richiede un'indagine immediata sugli infortuni degli ultimi 3 mesi per identificare le cause comuni.",
+      "Il 100% degli audit completati dimostra che il sistema di vigilanza funziona: l'indice alto è probabilmente una fluttuazione statistica.",
+      "La combinazione tra alto indice di frequenza e bassissimo numero di near miss segnalati indica una cultura della non segnalazione: va affrontata prima degli infortuni stessi.",
+      "La formazione al 94% è il dato più critico: il 6% non formato potrebbe essere la causa degli infortuni registrati."
+    ],
+    fb:"Un near miss mensile su un reparto produttivo è quasi certamente una sottosegnalazione, non una realtà. La correlazione tra alto indice di frequenza e scarsa segnalazione indica che gli eventi accadono ma non vengono riferiti prima che diventino infortuni. Questa è la priorità culturale da affrontare: senza segnalazioni, la prevenzione è cieca. (Rif: cultura della vigilanza, Art. 20 e Art. 18 D.Lgs. 81/08)"
+  },
+  {
+    title:"Giugno – Andamento Trimestrale",
+    kpis:[
+      {label:"Indice di Frequenza Infortuni",val:"1.8",ref:"Target ≤ 3.0",barPct:35,color:"#2e7d32",badge:"badge-ok"},
+      {label:"Near Miss segnalati (trim.)",val:"34",ref:"Trend: +240% vs anno prec.",barPct:85,color:"#2e7d32",badge:"badge-ok"},
+      {label:"Azioni correttive aperte",val:"17",ref:"Scadute: 9 su 17",barPct:75,color:"#c62828",badge:"badge-crit"},
+      {label:"Sopralluoghi preposti",val:"61%",ref:"Target ≥ 80%",barPct:61,color:"#e65100",badge:"badge-warn"},
+    ],
+    q:"I dati mostrano un miglioramento generale. Qual è il segnale che richiede attenzione immediata?",
+    correct:0,
+    opts:[
+      "9 azioni correttive scadute su 17 aperte significa che oltre la metà delle misure post-near miss non è stata implementata nei tempi: il sistema segnala ma non risolve.",
+      "Il calo dell'indice di frequenza va comunicato ai lavoratori per rafforzare la motivazione alla segnalazione.",
+      "Il 61% di sopralluoghi dei preposti va portato all'80% con un piano di recupero nel trimestre successivo.",
+      "Il trend positivo dei near miss va analizzato per capire quali canali di segnalazione hanno funzionato meglio."
+    ],
+    fb:"Un sistema che raccoglie segnalazioni ma non chiude le azioni correttive è controproducente: i lavoratori percepiscono che segnalare non porta a nulla e smettono di farlo. 9 azioni scadute su 17 è un segnale critico di inefficienza gestionale che rischia di vanificare il miglioramento culturale ottenuto. La chiusura puntuale delle azioni correttive è l'elemento che mantiene viva la cultura della segnalazione."
+  },
+  {
+    title:"Settembre – Confronto Multi-Sito",
+    kpis:[
+      {label:"IF Sito A (200 addetti)",val:"2.1",ref:"Stabile",barPct:42,color:"#e65100",badge:"badge-warn"},
+      {label:"IF Sito B (80 addetti)",val:"0.0",ref:"6 mesi senza infortuni",barPct:0,color:"#2e7d32",badge:"badge-ok"},
+      {label:"Segnalazioni Sito A",val:"28",ref:"Trimestre",barPct:70,color:"#2e7d32",badge:"badge-ok"},
+      {label:"Segnalazioni Sito B",val:"0",ref:"Trimestre",barPct:0,color:"#c62828",badge:"badge-crit"},
+    ],
+    q:"Quale interpretazione è più corretta alla luce di tutti e 4 gli indicatori?",
+    correct:3,
+    opts:[
+      "Il Sito B è un benchmark di eccellenza: va studiato per replicare le sue pratiche al Sito A.",
+      "Il Sito A ha un indice di frequenza preoccupante nonostante le segnalazioni: la qualità delle segnalazioni va verificata.",
+      "I due siti hanno dimensioni diverse quindi non sono comparabili: servono indicatori normalizzati per numero di addetti.",
+      "Il Sito B con zero infortuni e zero segnalazioni è il dato più preoccupante: assenza di segnalazioni non significa assenza di rischi."
+    ],
+    fb:"Zero infortuni per 6 mesi è un ottimo risultato, ma zero segnalazioni in un sito con 80 addetti per un intero trimestre è statisticamente impossibile se il sistema funziona. Significa quasi certamente che non esiste una cultura della segnalazione, che le persone non segnalano per paura o per sfiducia nel sistema. Il Sito B non è un benchmark: è un rischio silenzioso. Il Sito A, con segnalazioni attive, ha un sistema preventivo più maturo."
+  }
+];
+
+let cur=0, score=0;
+
+function startGame(){cur=0;score=0;document.getElementById('scoreNum').textContent='0';loadSnap();showPage('gamePage');}
+
+function loadSnap(){
+  if(cur>=SNAPS.length){endGame();return;}
+  const s=SNAPS[cur];
+  document.getElementById('dashBadge').textContent='Snapshot '+(cur+1)+'/'+SNAPS.length;
+  document.getElementById('dashTitle').textContent=s.title;
+  document.getElementById('fbStrip').className='fb-strip';
+  document.getElementById('nextDash').className='next-dash';
+
+  const grid=document.getElementById('kpiGrid'); grid.innerHTML='';
+  s.kpis.forEach(k=>{
+    const card=document.createElement('div'); card.className='kpi-card locked';
+    card.innerHTML=`
+      <div class="kpi-top">
+        <span class="kpi-label">${k.label}</span>
+        <span class="kpi-badge ${k.badge}">${k.badge==='badge-ok'?'OK':k.badge==='badge-warn'?'ATTENZIONE':'CRITICO'}</span>
+      </div>
+      <div class="kpi-val" style="color:${k.color}">${k.val}</div>
+      <div class="kpi-bar"><div class="kpi-fill" style="width:${k.barPct}%;background:${k.color}"></div></div>
+      <div class="kpi-note">${k.ref}</div>`;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('actionQ').textContent=s.q;
+  const cont=document.getElementById('actionOpts'); cont.innerHTML='';
+  const indexed=s.opts.map((t,i)=>({t,correct:i===s.correct})).sort(()=>Math.random()-.5);
+  indexed.forEach(opt=>{
+    const b=document.createElement('button'); b.className='aopt'; b.textContent=opt.t;
+    b.onclick=()=>choose(opt.correct,b,cont,s.fb,indexed);
+    cont.appendChild(b);
+  });
+}
+
+function choose(correct,btn,cont,fb,indexed){
+  [...cont.querySelectorAll('.aopt')].forEach(b=>b.classList.add('disabled'));
+  btn.classList.add(correct?'correct':'wrong');
+  if(!correct)[...cont.querySelectorAll('.aopt')].forEach(b=>{const o=indexed.find(x=>x.t===b.textContent);if(o&&o.correct)b.classList.add('reveal');});
+  if(correct){score++;document.getElementById('scoreNum').textContent=score;}
+  const fb2=document.getElementById('fbStrip');
+  fb2.innerHTML='<b>'+(correct?'Lettura corretta.':'Lettura non prioritaria.')+'</b> '+fb;
+  fb2.classList.add('show');
+  document.getElementById('nextDash').classList.add('show');
+}
+
+function nextSnap(){cur++;loadSnap();}
+function endGame(){document.getElementById('fbScore').textContent='Corrette: '+score+'/'+SNAPS.length;showPage('fbPage');}
+function resetGame(){showPage('instrPage');}
+function showPage(id){['instrPage','gamePage','fbPage'].forEach(p=>document.getElementById(p).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+</script>
+</body>
+</html>
